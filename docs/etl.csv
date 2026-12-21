@@ -1,0 +1,6 @@
+date,category,revenue,cost,units_sold
+2026-12-01,Software,1500.00,400.00,10
+2026-12-02,Consulting,2800.00,900.00,4
+2026-12-02,Consulting,2800.00,900.00,4
+2026-12-03,Hardware,,300.00,2
+2026-12-04,Software,950.50,250.00,6
