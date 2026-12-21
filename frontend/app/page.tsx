@@ -1,5 +1,6 @@
 "use client";
-
+import MetricsCharts from "../Components/MetricsCharts";
+import TimeseriesChart, { TimeseriesRow } from "../Components/TimeseriesChart";
 import { useState, useEffect, FormEvent } from "react";
 import {
   Activity, Database, FileText, Globe, LogOut,
@@ -37,6 +38,7 @@ export default function CaliberApp() {
 
   const [tab, setTab] = useState<"etl" | "rag">("etl");
   const [metrics, setMetrics] = useState<MetricRow[]>([]);
+  const [timeseries, setTimeseries] = useState<TimeseriesRow[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -53,6 +55,13 @@ export default function CaliberApp() {
   }, [token]);
 
   async function fetchSummary(jwt: string) {
+    const [sumRes, tsRes] = await Promise.all([
+    fetch(`${API}/etl/summary`, { headers: { Authorization: `Bearer ${jwt}` } }),
+    fetch(`${API}/etl/timeseries`, { headers: { Authorization: `Bearer ${jwt}` } }),
+  ]);
+  if (sumRes.ok) setMetrics(await sumRes.json());
+  if (tsRes.ok) setTimeseries(await tsRes.json());
+  if (sumRes.status === 401 || tsRes.status === 401) handleLogout();
     const res = await fetch(`${API}/etl/summary`, {
       headers: { Authorization: `Bearer ${jwt}` },
     });
@@ -341,7 +350,9 @@ export default function CaliberApp() {
                 <p className="text-3xl font-mono font-semibold">{totalUnits.toLocaleString("en-US")}</p>
               </div>
             </div>
-
+             <MetricsCharts metrics={metrics} lang={lang} />
+             <TimeseriesChart data={timeseries} lang={lang} />
+             
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950/60 overflow-hidden">
               {metrics.length === 0 ? (
                 <p className="p-10 text-center text-sm text-zinc-500">{t.noData}</p>

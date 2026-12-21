@@ -2,7 +2,7 @@ export type Lang = "es" | "en";
 
 export const dict = {
   es: {
-    subtitle: "Motor de Inteligencia Operativa",
+    subtitle: "",
     signIn: "Iniciar Sesión",
     register: "Crear Cuenta",
     email: "Correo electrónico",
@@ -29,7 +29,7 @@ export const dict = {
     processing: "Procesando...",
   },
   en: {
-    subtitle: "Operational Intelligence Engine",
+    subtitle: "",
     signIn: "Sign In",
     register: "Create Account",
     email: "Email address",
