@@ -1,0 +1,11 @@
+date,category,revenue,cost,units_sold
+2026-12-01,Consulting,4200,1500,6
+2026-12-02,Consulting,5600,1800,8
+2026-12-03,Consulting,3800,1200,5
+2026-12-04,Consulting,6400,2000,9
+2026-12-05,Consulting,5100,1600,7
+2026-12-01,Software,3200,900,20
+2026-12-02,Software,4901,1300,32
+2026-12-03,Software,4100,1100,25
+2026-12-04,Software,5800,1500,36
+2026-12-05,Software,6200,1600,40

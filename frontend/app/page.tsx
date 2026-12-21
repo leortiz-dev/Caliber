@@ -39,6 +39,8 @@ export default function CaliberApp() {
   const [tab, setTab] = useState<"etl" | "rag">("etl");
   const [metrics, setMetrics] = useState<MetricRow[]>([]);
   const [timeseries, setTimeseries] = useState<TimeseriesRow[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
   const [statusMsg, setStatusMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -56,19 +58,23 @@ export default function CaliberApp() {
 
   async function fetchSummary(jwt: string) {
     const [sumRes, tsRes] = await Promise.all([
-    fetch(`${API}/etl/summary`, { headers: { Authorization: `Bearer ${jwt}` } }),
-    fetch(`${API}/etl/timeseries`, { headers: { Authorization: `Bearer ${jwt}` } }),
-  ]);
-  if (sumRes.ok) setMetrics(await sumRes.json());
-  if (tsRes.ok) setTimeseries(await tsRes.json());
-  if (sumRes.status === 401 || tsRes.status === 401) handleLogout();
-    const res = await fetch(`${API}/etl/summary`, {
-      headers: { Authorization: `Bearer ${jwt}` },
+      fetch(`${API}/etl/summary`, { headers: { Authorization: `Bearer ${jwt}` } }),
+      fetch(`${API}/etl/timeseries`, { headers: { Authorization: `Bearer ${jwt}` } }),
+    ]);
+    if (sumRes.ok) setMetrics(await sumRes.json());
+    if (tsRes.ok) setTimeseries(await tsRes.json());
+    if (sumRes.status === 401 || tsRes.status === 401) handleLogout();
+  }
+
+  async function handleCategoryChange(cat: string) {
+    setSelectedCategory(cat);
+    if (!token) return;
+    const query = cat === "all" ? "" : `?category=${encodeURIComponent(cat)}`;
+    const res = await fetch(`${API}/etl/timeseries${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
-      setMetrics(await res.json());
-    } else if (res.status === 401) {
-      handleLogout();
+      setTimeseries(await res.json());
     }
   }
 
@@ -112,6 +118,8 @@ export default function CaliberApp() {
     localStorage.removeItem("caliber_token");
     setToken(null);
     setMetrics([]);
+    setTimeseries([]);
+    setSelectedCategory("all");
     setSources([]);
   }
 
@@ -133,6 +141,7 @@ export default function CaliberApp() {
       if (!res.ok) throw new Error(data.detail || "Upload error");
       if (endpoint === "/etl/upload") {
         setStatusMsg(`✓ ${data.filename}: ${data.rows_loaded} rows loaded (${data.rows_discarded} discarded)`);
+        setSelectedCategory("all");
         fetchSummary(token);
       } else {
         setStatusMsg(`✓ ${data.filename}: ${data.chunks_indexed} chunks indexed`);
@@ -190,7 +199,6 @@ export default function CaliberApp() {
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight">CALIBER</h1>
-              <p className="text-xs text-zinc-400 font-mono uppercase tracking-wider">{t.subtitle}</p>
             </div>
           </div>
 
@@ -350,9 +358,31 @@ export default function CaliberApp() {
                 <p className="text-3xl font-mono font-semibold">{totalUnits.toLocaleString("en-US")}</p>
               </div>
             </div>
-             <MetricsCharts metrics={metrics} lang={lang} />
-             <TimeseriesChart data={timeseries} lang={lang} />
-             
+
+            <MetricsCharts metrics={metrics} lang={lang} />
+
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-mono text-zinc-400 mr-1">
+                  {lang === "es" ? "Filtrar serie:" : "Filter series:"}
+                </span>
+                {["all", ...metrics.map((m) => m.category)].map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => handleCategoryChange(cat)}
+                    className={`px-3 py-1 rounded-full text-xs font-mono border transition ${
+                      selectedCategory === cat
+                        ? "bg-blue-600 border-blue-500 text-white"
+                        : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
+                    }`}
+                  >
+                    {cat === "all" ? (lang === "es" ? "Todas" : "All") : cat}
+                  </button>
+                ))}
+              </div>
+              <TimeseriesChart data={timeseries} lang={lang} />
+            </div>
+
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950/60 overflow-hidden">
               {metrics.length === 0 ? (
                 <p className="p-10 text-center text-sm text-zinc-500">{t.noData}</p>
