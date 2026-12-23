@@ -1,10 +1,11 @@
 "use client";
+
 import MetricsCharts from "../Components/MetricsCharts";
 import TimeseriesChart, { TimeseriesRow } from "../Components/TimeseriesChart";
 import { useState, useEffect, FormEvent } from "react";
 import {
   Activity, Database, FileText, Globe, LogOut,
-  Search, Upload, TrendingUp, DollarSign, Package, Sparkles, ShieldCheck
+  Search, Upload, TrendingUp, DollarSign, Package, Sparkles, ShieldCheck, Trash2
 } from "lucide-react";
 import { dict, Lang } from "../lib/i18n";
 
@@ -23,6 +24,11 @@ interface Source {
   page: number;
   score: number;
   excerpt: string;
+}
+
+interface IndexedDoc {
+  filename: string;
+  chunks: number;
 }
 
 export default function CaliberApp() {
@@ -46,6 +52,7 @@ export default function CaliberApp() {
 
   const [question, setQuestion] = useState("");
   const [sources, setSources] = useState<Source[]>([]);
+  const [docs, setDocs] = useState<IndexedDoc[]>([]);
 
   useEffect(() => {
     const saved = localStorage.getItem("caliber_token");
@@ -57,21 +64,43 @@ export default function CaliberApp() {
   }, [token]);
 
   async function fetchSummary(jwt: string) {
-    const [sumRes, tsRes] = await Promise.all([
+    const [sumRes, tsRes, docRes] = await Promise.all([
       fetch(`${API}/etl/summary`, { headers: { Authorization: `Bearer ${jwt}` } }),
       fetch(`${API}/etl/timeseries`, { headers: { Authorization: `Bearer ${jwt}` } }),
+      fetch(`${API}/rag/documents`, { headers: { Authorization: `Bearer ${jwt}` } }),
     ]);
     if (sumRes.ok) setMetrics(await sumRes.json());
     if (tsRes.ok) setTimeseries(await tsRes.json());
-    if (sumRes.status === 401 || tsRes.status === 401) handleLogout();
+    if (docRes.ok) setDocs(await docRes.json());
+    if (sumRes.status === 401 || tsRes.status === 401 || docRes.status === 401) {
+      handleLogout();
+    }
+  }
+
+  async function handleDeleteDoc(filename: string) {
+    if (!token) return;
+    const res = await fetch(`${API}/rag/documents/${encodeURIComponent(filename)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` }, }); if (res.ok) { setStatusMsg(`✓ ${filename} deleted`);
+      setSources([]);
+      fetchSummary(token);
+    }
+  }
+
+  async function handleDeleteCategory(category: string) {
+    if (!token) return;
+    const res = await fetch(`${API}/etl/categories/${encodeURIComponent(category)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` }, }); if (res.ok) { setStatusMsg(`✓ ${category} removed`);
+      setSelectedCategory("all");
+      fetchSummary(token);
+    }
   }
 
   async function handleCategoryChange(cat: string) {
     setSelectedCategory(cat);
     if (!token) return;
-    const query = cat === "all" ? "" : `?category=${encodeURIComponent(cat)}`;
-    const res = await fetch(`${API}/etl/timeseries${query}`, {
-      headers: { Authorization: `Bearer ${token}` },
+    const query = cat === "all" ? "" : `?category=${encodeURIComponent(cat)}`; const res = await fetch(`${API}/etl/timeseries${query}`, { headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
       setTimeseries(await res.json());
@@ -84,20 +113,8 @@ export default function CaliberApp() {
     setLoading(true);
     try {
       if (isRegister) {
-        const res = await fetch(`${API}/auth/register`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, full_name: fullName, password }),
-        });
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.detail || "Registration failed");
-        }
-        setIsRegister(false);
-        setStatusMsg(lang === "es" ? "Cuenta creada. Inicia sesión." : "Account created. Please sign in.");
-      } else {
-        const body = new URLSearchParams({ username: email, password });
-        const res = await fetch(`${API}/auth/login`, {
+        const res = await fetch(`${API}/auth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, full_name: fullName, password }), }); if (!res.ok) { const err = await res.json(); throw new Error(err.detail ||
+ "Registration failed"); } setIsRegister(false); setStatusMsg(lang === "es" ? "Cuenta creada. Inicia sesión." : "Account created. Please sign in."); } else { const body = new URLSearchParams({ username: email, password }); const res = await fetch(`${API}/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body,
@@ -121,6 +138,7 @@ export default function CaliberApp() {
     setTimeseries([]);
     setSelectedCategory("all");
     setSources([]);
+    setDocs([]);
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>, endpoint: "/etl/upload" | "/rag/upload") {
@@ -134,18 +152,13 @@ export default function CaliberApp() {
     try {
       const res = await fetch(`${API}${endpoint}`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Upload error");
-      if (endpoint === "/etl/upload") {
-        setStatusMsg(`✓ ${data.filename}: ${data.rows_loaded} rows loaded (${data.rows_discarded} discarded)`);
+        headers: { Authorization: `Bearer ${token}` }, body: formData, }); const data = await res.json(); if (!res.ok) throw new Error(data.detail ||
+ "Upload error"); if (endpoint === "/etl/upload") { setStatusMsg(`✓ ${data.filename}: ${data.rows_loaded} rows loaded (${data.rows_discarded} discarded)`);
         setSelectedCategory("all");
-        fetchSummary(token);
       } else {
-        setStatusMsg(`✓ ${data.filename}: ${data.chunks_indexed} chunks indexed`);
+        setStatusMsg(`✓ ${data.filename}:${data.chunks_indexed} chunks indexed`);
       }
+      fetchSummary(token);
     } catch (err) {
       setStatusMsg(`✕ ${err instanceof Error ? err.message : "Upload error"}`);
     } finally {
@@ -159,11 +172,7 @@ export default function CaliberApp() {
     if (!question.trim() || !token) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API}/rag/query`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const res = await fetch(`${API}/rag/query`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ question, top_k: 3 }),
       });
@@ -395,6 +404,7 @@ export default function CaliberApp() {
                       <th className="px-6 py-3.5 text-right">{t.cost}</th>
                       <th className="px-6 py-3.5 text-right">{t.profit}</th>
                       <th className="px-6 py-3.5 text-right">{t.units}</th>
+                      <th className="px-6 py-3.5 text-right">{lang === "es" ? "Acción" : "Action"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800/60 font-mono">
@@ -405,6 +415,15 @@ export default function CaliberApp() {
                         <td className="px-6 py-4 text-right text-zinc-400">${m.cost.toFixed(2)}</td>
                         <td className="px-6 py-4 text-right text-emerald-400">${m.profit.toFixed(2)}</td>
                         <td className="px-6 py-4 text-right">{m.units_sold}</td>
+                        <td className="px-6 py-4 text-right">
+                          <button
+                            onClick={() => handleDeleteCategory(m.category)}
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                            title={lang === "es" ? "Eliminar categoría" : "Delete category"}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -433,6 +452,35 @@ export default function CaliberApp() {
                 {t.askBtn}
               </button>
             </form>
+
+            {docs.length > 0 && (
+              <div className="p-4 rounded-2xl border border-zinc-800/80 bg-zinc-950/60">
+                <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-3">
+                  {lang === "es" ? "Documentos indexados" : "Indexed documents"}
+                </h2>
+                <div className="space-y-2">
+                  {docs.map((d) => (
+                    <div
+                      key={d.filename}
+                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-900/60 border border-zinc-800/60"
+                    >
+                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-200">
+                        <FileText className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>{d.filename}</span>
+                        <span className="text-zinc-500">({d.chunks} chunks)</span>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteDoc(d.filename)}
+                        className="p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                        title={lang === "es" ? "Eliminar documento" : "Delete document"}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {sources.length > 0 && (
               <div className="space-y-4">

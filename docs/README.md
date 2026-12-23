@@ -71,4 +71,11 @@ La aplicación web estará disponible en http://localhost:3000.
 - Conectar los fragmentos recuperados del motor RAG a un LLM local (Ollama) o API externa para síntesis de respuestas.
 - Agregar gestión y eliminación de archivos/lotes cargados (DELETE /rag/documents/{filename}, GET /etl/batches).
 - Implementar filtro visual por categoría y rango de fechas sobre la gráfica de series de tiempo en el frontend.
-  
+
+## Capturas
+
+### Dashboard ETL y Serie de Tiempo
+![Dashboard ETL](image2.png)
+
+### Motor RAG con pgvector
+![Consultas RAG](image.png)

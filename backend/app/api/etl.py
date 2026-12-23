@@ -9,6 +9,7 @@ from app.models.metric import BusinessMetric
 from app.services.etl import run_etl_pipeline
 from fastapi import Query
 from typing import Optional
+from fastapi import HTTPException
 
 router = APIRouter(prefix="/etl", tags=["ETL Pipeline"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -100,3 +101,21 @@ def get_metrics_timeseries(
         }
         for r in rows
     ]
+@router.delete("/categories/{category}")
+def delete_category_metrics(
+    category: str,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    deleted = (
+        db.query(BusinessMetric)
+        .filter(
+            BusinessMetric.user_id == user_id,
+            BusinessMetric.category == category,
+        )
+        .delete(synchronize_session=False)
+    )
+    if deleted == 0:
+        raise HTTPException(status_code=404, detail="Category not found")
+    db.commit()
+    return {"deleted_category": category, "rows_removed": deleted}
