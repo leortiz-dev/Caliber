@@ -15,7 +15,7 @@ def run_etl_pipeline(file_bytes: bytes, filename: str, user_id: int, db: Session
     else:
         raise ValueError("Unsupported file format. Upload a .csv or .xlsx file.")
 
-    # 2. Transform (Limpieza y validación)
+    # 2. Transform 
     df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
 
     missing = REQUIRED_COLUMNS - set(df.columns)
@@ -37,7 +37,7 @@ def run_etl_pipeline(file_bytes: bytes, filename: str, user_id: int, db: Session
     df["profit"] = df["revenue"] - df["cost"]
     cleaned_rows = len(df)
 
-    # 3. Load (Inserción en PostgreSQL)
+    # 3. Load 
     records = [
         BusinessMetric(
             user_id=user_id,

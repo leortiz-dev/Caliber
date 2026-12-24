@@ -4,7 +4,6 @@ from sentence_transformers import SentenceTransformer
 from sqlalchemy.orm import Session
 from app.models.document import DocumentChunk
 
-# Carga perezosa del modelo para no ralentizar el arranque de FastAPI
 _model = None
 
 
