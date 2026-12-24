@@ -1,44 +1,44 @@
 # Caliber
 
-Plataforma *full-stack* de inteligencia operativa diseñada para centralizar, limpiar, visualizar, gestionar y consultar información empresarial —tanto métricas numéricas como documentos de texto— desde una interfaz segura y bilingüe.
+Full-stack operational intelligence platform designed to centralize, clean, visualize, manage, and query business data—both numerical metrics and text documents—from a secure, bilingual interface.
 
-## Características Principales
+## Key Features
 
-* **Autenticación y Seguridad:** Registro e inicio de sesión con contraseñas cifradas (`bcrypt`) y protección de endpoints mediante tokens **JWT** (`OAuth2PasswordBearer`). Cada usuario accede únicamente a sus propios datos y documentos.
-* **Pipeline ETL Automatizado:** Ingesta de archivos `.csv` y `.xlsx` procesados con **Pandas**. Normaliza columnas, descarta duplicados y registros inválidos, calcula automáticamente la ganancia neta (`revenue - cost`) y almacena los resultados limpios en **PostgreSQL**.
-* **Analítica y Series de Tiempo con Filtros Dinámicos:** Endpoints de agregación por categoría (`/etl/summary`) y evolución temporal (`/etl/timeseries`) con filtrado en tiempo real por categoría desde el frontend, visualizados mediante tarjetas KPI y gráficas de barras, dona y área con **Recharts**.
-* **Motor RAG Local (`pgvector`):** Indexación de archivos `.pdf` y `.txt` conservando el número de página. Divide el texto en fragmentos (*chunks*) con solapamiento, genera *embeddings* de 384 dimensiones de forma **local y gratuita** con `sentence-transformers` (`all-MiniLM-L6-v2`) y realiza búsqueda semántica por similitud de coseno en PostgreSQL.
-* **Gestión de Datos (CRUD):** Listado y eliminación directa desde la interfaz de documentos indexados en `pgvector` (con su conteo de *chunks*) y de categorías completas de métricas ETL en PostgreSQL.
-* **Interfaz Bilingüe (ES / EN):** Frontend en **Next.js** con estética oscura (*Glassmorphism Industrial*) y cambio de idioma instantáneo sin recargar la página.
+* **Authentication & Security:** Registration and login with hashed passwords (`bcrypt`) and protected endpoints via **JWT** tokens (`OAuth2PasswordBearer`). Each user accesses and manages only their own data and documents.
+* **Automated ETL Pipeline:** Ingestion of `.csv` and `.xlsx` files processed with **Pandas**. Normalizes columns, removes duplicates and invalid records, automatically calculates net profit (`revenue - cost`), and stores clean results in **PostgreSQL**.
+* **Analytics & Time-Series with Dynamic Filtering:** Category aggregation (`/etl/summary`) and time-series (`/etl/timeseries`) endpoints with real-time category filtering from the frontend, visualized through KPI cards and interactive bar, donut, and area charts using **Recharts**.
+* **Local RAG Engine (`pgvector`):** Indexing of `.pdf` and `.txt` files preserving page numbers. Splits text into overlapping chunks, generates 384-dimensional embeddings **locally and for free** using `sentence-transformers` (`all-MiniLM-L6-v2`), and performs semantic search via cosine similarity in PostgreSQL.
+* **Data Management (CRUD):** Direct listing and deletion from the UI of indexed documents in `pgvector` (along with their chunk count) and full ETL metric categories in PostgreSQL.
+* **Bilingual Interface (ES / EN):** **Next.js** frontend featuring a dark *Industrial Glassmorphism* design and instant language switching without page reloads.
 
-## Stack Tecnológico
+## Tech Stack
 
 * **Backend:** Python, FastAPI, SQLAlchemy, Pandas, PyPDF, Sentence-Transformers, PyJWT / Python-Jose, Passlib (`bcrypt`).
-* **Base de Datos:** PostgreSQL con extensión `pgvector` (Docker).
+* **Database:** PostgreSQL with `pgvector` extension (Docker).
 * **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, Recharts, Lucide-react.
 
-## Estructura del Proyecto
+## Project Structure
 
 ```text
 Caliber/
 ├── backend/
 │   └── app/
 │       ├── api/          # Endpoints (auth, etl, rag)
-│       ├── core/         # Configuración, base de datos y pgvector
-│       ├── models/       # Modelos SQLAlchemy (User, BusinessMetric, DocumentChunk)
-│       ├── services/     # Lógica de ETL (Pandas) y RAG (Sentence-Transformers)
-│       └── main.py       # Punto de entrada FastAPI y CORS
+│       ├── core/         # Configuration, database, and pgvector setup
+│       ├── models/       # SQLAlchemy models (User, BusinessMetric, DocumentChunk)
+│       ├── services/     # ETL (Pandas) and RAG (Sentence-Transformers) logic
+│       └── main.py       # FastAPI entry point and CORS
 ├── frontend/
-│   ├── app/              # Página principal y estilos globales
-│   ├── Components/       # Gráficas interactivas (MetricsCharts.tsx, TimeseriesChart.tsx)
-│   └── lib/              # Diccionario bilingüe ES/EN (i18n.ts)
-└── docker-compose.yml    # Contenedor de PostgreSQL + pgvector
+│   ├── app/              # Main page and global styles
+│   ├── Components/       # Interactive charts (MetricsCharts.tsx, TimeseriesChart.tsx)
+│   └── lib/              # Bilingual ES/EN dictionary (i18n.ts)
+└── docker-compose.yml    # PostgreSQL + pgvector container
 ```
 
-## Instalación y Ejecución Local
+## Installation & Local Setup
 
-### Base de datos (Docker)
-Desde la raíz del proyecto:
+### Database (Docker)
+From the project root:
 ```bash
 docker compose up -d
 ```
@@ -47,11 +47,11 @@ docker compose up -d
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\Activate.ps1   # En Linux/macOS: source .venv/bin/activate
+.venv\Scripts\Activate.ps1   # Linux/macOS: source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload
 ```
-La API quedará disponible en `http://127.0.0.1:8000` y la documentación interactiva (Swagger) en `http://127.0.0.1:8000/docs`.
+The API will be available at `http://127.0.0.1:8000` and interactive documentation (Swagger) at `http://127.0.0.1:8000/docs`.
 
 ### Frontend (Next.js)
 ```bash
@@ -59,33 +59,33 @@ cd frontend
 npm install
 npm run dev
 ```
-La aplicación web estará disponible en `http://localhost:3000`.
+The web application will be available at `http://localhost:3000`.
 
-## Endpoints Principales
+## Main Endpoints
 
-| Método | Ruta | Descripción | Autenticación |
+| Method | Route | Description | Auth |
 | :--- | :--- | :--- | :---: |
-| `POST` | `/auth/register` | Registra un nuevo usuario | No |
-| `POST` | `/auth/login` | Inicia sesión y devuelve el token JWT | No |
-| `POST` | `/etl/upload` | Procesa y carga un archivo `.csv` o `.xlsx` | JWT |
-| `GET` | `/etl/summary` | Devuelve KPIs agregados por categoría | JWT |
-| `GET` | `/etl/timeseries` | Devuelve la evolución temporal (filtro opcional `?category=`) | JWT |
-| `DELETE` | `/etl/categories/{category}` | Elimina las métricas de una categoría del usuario | JWT |
-| `POST` | `/rag/upload` | Indexa un documento `.pdf` o `.txt` en `pgvector` | JWT |
-| `POST` | `/rag/query` | Búsqueda semántica con citas de archivo, página y `score` | JWT |
-| `GET` | `/rag/documents` | Lista documentos indexados y su cantidad de *chunks* | JWT |
-| `DELETE` | `/rag/documents/{filename}` | Elimina todos los *chunks* de un documento | JWT |
-| `GET` | `/health` | Estado del servicio | No |
+| `POST` | `/auth/register` | Register a new user | No |
+| `POST` | `/auth/login` | Log in and return a JWT token | No |
+| `POST` | `/etl/upload` | Process and load a `.csv` or `.xlsx` file | JWT |
+| `GET` | `/etl/summary` | Return aggregated KPIs by category | JWT |
+| `GET` | `/etl/timeseries` | Return time-series data (optional `?category=` filter) | JWT |
+| `DELETE` | `/etl/categories/{category}` | Delete metrics for a user category | JWT |
+| `POST` | `/rag/upload` | Index a `.pdf` or `.txt` document in `pgvector` | JWT |
+| `POST` | `/rag/query` | Semantic search with file, page, and `score` citations | JWT |
+| `GET` | `/rag/documents` | List indexed documents and their chunk count | JWT |
+| `DELETE` | `/rag/documents/{filename}` | Delete all chunks for a document | JWT |
+| `GET` | `/health` | Service health status | No |
 
-## Capturas
+## Screenshots
 
-### Dashboard ETL y Serie de Tiempo
-![Dashboard ETL](image2.png)
+### ETL Dashboard & Time-Series
+![ETL Dashboard](image2.png)
 
-### Motor RAG con pgvector
-![Consultas RAG](image.png)
+### RAG Engine with pgvector
+![RAG Queries](image.png)
 
 ## Roadmap
-* Conectar los fragmentos recuperados del motor RAG a un LLM local (Ollama) o API externa para síntesis de respuestas con citas en línea.
-* Agregar pruebas automatizadas con `pytest` y pipeline de integración continua en GitHub Actions.
-* Incorporar selector de rango de fechas (`start_date`, `end_date`) y exportación de reportes filtrados a CSV/PDF.
+* Connect retrieved RAG chunks to a local LLM (Ollama) or external API for synthesized answers with inline citations.
+* Add automated tests with `pytest` and a CI pipeline via GitHub Actions.
+* Add a date-range picker (`start_date`, `end_date`) and CSV/PDF export for filtered reports.
